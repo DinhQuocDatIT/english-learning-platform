@@ -182,4 +182,9 @@ public interface AIUsageRepository extends JpaRepository<AIUsage, Long> {
             "FROM ai_usage WHERE created_at BETWEEN :from AND :to " +
             "GROUP BY DATE(created_at) ORDER BY DATE(created_at)", nativeQuery = true)
     List<Object[]> statisticsByDate(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+    @Query("SELECT a.feature, COUNT(a.id), SUM(a.totalTokens), SUM(a.estimatedCost) " +
+            "FROM AIUsage a " +
+            "WHERE a.createdAt BETWEEN :start AND :end " +
+            "GROUP BY a.feature")
+    List<Object[]> statisticsByFeature(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }

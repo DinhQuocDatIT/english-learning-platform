@@ -2,36 +2,70 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  faCoins,
   faChartLine,
   faCalendarAlt,
-  faCheckCircle,
-  faXmarkCircle,
-  faUserGroup,
-  faRobot,
   faCrown,
-  faArrowTrendUp,
-  faBolt,
-  faCircleDollarToSlot,
   faGaugeHigh,
   faLayerGroup,
-  faBrain,
-  faClock,
-  faFire,
-  faArrowUp,
-  faArrowDown,
-  faMinus,
-  faDatabase,
   faWallet,
-  faMicrochip,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { toast } from "react-toastify";
 
 import aiUsageService from "../../services/aiUsageService";
 import Loading from "../common/Loading/Loading";
-
+import CostBreakdownSection from "../CostBreakdownSection/CostBreakdownSection";
 import styles from "./StatsTab.module.css";
+
+// --- CÁC HÀM FORMAT ---
+const formatNumber = (num) => {
+  if (num === undefined || num === null) return "0";
+  return Number(num).toLocaleString("vi-VN");
+};
+
+const formatDecimal = (num, digits = 1) => {
+  if (num === undefined || num === null || Number.isNaN(Number(num)))
+    return "0";
+  return Number(num).toLocaleString("vi-VN", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+};
+
+const formatUSD = (amount) => {
+  if (!amount || Number(amount) === 0) return "$0";
+  return `$${Number(amount).toFixed(4)}`;
+};
+
+const formatVND = (amount) => {
+  if (!amount || Number(amount) === 0) return "0₫";
+  const vnd = Number(amount) * 25000;
+  if (vnd >= 1000) {
+    return `${Math.round(vnd / 1000)}k₫`;
+  }
+  return `${Math.round(vnd)}₫`;
+};
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return "-";
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}/${parts[1]}`;
+};
+
+const formatMs = (ms) => {
+  if (!ms) return "0ms";
+  const val = Number(ms);
+  if (val >= 1000) return `${(val / 1000).toFixed(1)}s`;
+  return `${Math.round(val)}ms`;
+};
+
+const getPct = (value, total) => {
+  if (!total || Number(total) === 0) return 0;
+  return (Number(value || 0) / Number(total)) * 100;
+};
+
+const clampPct = (v) => Math.min(Math.max(Number(v || 0), 0), 100);
 
 function StatsTab({ from, to }) {
   const [dashboard, setDashboard] = useState(null);
@@ -47,16 +81,12 @@ function StatsTab({ from, to }) {
       const [
         overviewRes,
         timelineRes,
-        requestTypeRes,
-        modelRes,
         costRes,
         performanceRes,
         topStudentsRes,
       ] = await Promise.all([
         aiUsageService.getOverview(params),
         aiUsageService.getTimeline(params),
-        aiUsageService.getByRequestType(params),
-        aiUsageService.getByModel(params),
         aiUsageService.getCost(params),
         aiUsageService.getPerformance(params),
         aiUsageService.getTopStudents({ ...params, limit: 5 }),
@@ -65,8 +95,6 @@ function StatsTab({ from, to }) {
       setDashboard({
         overview: overviewRes?.data?.data || {},
         timeline: timelineRes?.data?.data || [],
-        byRequestType: requestTypeRes?.data?.data || [],
-        byModel: modelRes?.data?.data || [],
         cost: costRes?.data?.data || {},
         performance: performanceRes?.data?.data || {},
         topStudents: topStudentsRes?.data?.data || [],
@@ -86,8 +114,6 @@ function StatsTab({ from, to }) {
 
   const overview = dashboard?.overview || {};
   const timeline = dashboard?.timeline || [];
-  const byRequestType = dashboard?.byRequestType || [];
-  const byModel = dashboard?.byModel || [];
   const cost = dashboard?.cost || {};
   const performance = dashboard?.performance || {};
   const topStudents = dashboard?.topStudents || [];
@@ -101,66 +127,6 @@ function StatsTab({ from, to }) {
     if (!timeline.length) return 0;
     return Math.max(...timeline.map((item) => Number(item.estimatedCost || 0)));
   }, [timeline]);
-
-  const totalModelRequests = useMemo(() => {
-    return byModel.reduce((sum, item) => sum + Number(item.requests || 0), 0);
-  }, [byModel]);
-
-  const totalRequestTypeRequests = useMemo(() => {
-    return byRequestType.reduce(
-      (sum, item) => sum + Number(item.requests || 0),
-      0,
-    );
-  }, [byRequestType]);
-
-  const formatNumber = (num) => {
-    if (num === undefined || num === null) return "0";
-    return Number(num).toLocaleString("vi-VN");
-  };
-
-  const formatDecimal = (num, digits = 1) => {
-    if (num === undefined || num === null || Number.isNaN(Number(num)))
-      return "0";
-    return Number(num).toLocaleString("vi-VN", {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
-  };
-
-  const formatUSD = (amount) => {
-    if (!amount || Number(amount) === 0) return "$0";
-    return `$${Number(amount).toFixed(4)}`;
-  };
-
-  const formatVND = (amount) => {
-    if (!amount || Number(amount) === 0) return "0₫";
-    const vnd = Number(amount) * 25000;
-    if (vnd >= 1000) {
-      return `${Math.round(vnd / 1000)}k₫`;
-    }
-    return `${Math.round(vnd)}₫`;
-  };
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "-";
-    const parts = dateStr.split("-");
-    if (parts.length !== 3) return dateStr;
-    return `${parts[2]}/${parts[1]}`;
-  };
-
-  const formatMs = (ms) => {
-    if (!ms) return "0ms";
-    const val = Number(ms);
-    if (val >= 1000) return `${(val / 1000).toFixed(1)}s`;
-    return `${Math.round(val)}ms`;
-  };
-
-  const getPct = (value, total) => {
-    if (!total || Number(total) === 0) return 0;
-    return (Number(value || 0) / Number(total)) * 100;
-  };
-
-  const clampPct = (v) => Math.min(Math.max(Number(v || 0), 0), 100);
 
   const statCards = [
     {
@@ -209,7 +175,7 @@ function StatsTab({ from, to }) {
 
   return (
     <div className={styles.container}>
-      {/* Stats Cards */}
+      {/* 1. Stats Cards (Tổng quan) */}
       <div className={styles.statsGrid}>
         {statCards.map((card, index) => (
           <div key={index} className={styles.statCard}>
@@ -228,51 +194,7 @@ function StatsTab({ from, to }) {
         ))}
       </div>
 
-      {/* Mini Stats */}
-      <div className={styles.miniStats}>
-        <div className={styles.miniStat}>
-          <div
-            className={styles.miniStatDot}
-            style={{ background: "#22c55e" }}
-          />
-          <span className={styles.miniStatLabel}>Thành công</span>
-          <span className={styles.miniStatValue}>
-            {formatNumber(overview.successfulRequests)}
-          </span>
-        </div>
-        <div className={styles.miniStat}>
-          <div
-            className={styles.miniStatDot}
-            style={{ background: "#ef4444" }}
-          />
-          <span className={styles.miniStatLabel}>Thất bại</span>
-          <span className={styles.miniStatValue}>
-            {formatNumber(overview.failedRequests)}
-          </span>
-        </div>
-        <div className={styles.miniStat}>
-          <div
-            className={styles.miniStatDot}
-            style={{ background: "#6366f1" }}
-          />
-          <span className={styles.miniStatLabel}>Học viên</span>
-          <span className={styles.miniStatValue}>
-            {formatNumber(overview.activeStudents)}
-          </span>
-        </div>
-        <div className={styles.miniStat}>
-          <div
-            className={styles.miniStatDot}
-            style={{ background: "#0ea792" }}
-          />
-          <span className={styles.miniStatLabel}>Tỷ lệ thành công</span>
-          <span className={styles.miniStatValue}>
-            {formatDecimal(overview.successRate, 1)}%
-          </span>
-        </div>
-      </div>
-
-      {/* Timeline */}
+      {/* 2. Timeline (Biểu đồ theo ngày) */}
       <div className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardTitle}>
@@ -343,218 +265,25 @@ function StatsTab({ from, to }) {
             <span
               className={styles.legendDot}
               style={{ background: "#0ea792" }}
-            />
+            />{" "}
             Requests
           </span>
           <span>
             <span
               className={styles.legendDot}
               style={{ background: "#f59e0b" }}
-            />
+            />{" "}
             Cost
           </span>
         </div>
       </div>
 
-      {/* Two Columns: Models & Request Types */}
+      {/* 3 & 4: Phân tích chi phí & Hiệu năng (Nằm cạnh nhau) */}
       <div className={styles.twoCol}>
-        {/* Models */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <div className={styles.cardTitle}>
-              <div className={styles.cardIconWrapper}>
-                <FontAwesomeIcon icon={faMicrochip} />
-              </div>
-              <div>
-                <h3>Models</h3>
-                <p>Phân bổ theo model</p>
-              </div>
-            </div>
-          </div>
-          {byModel.length > 0 ? (
-            <div className={styles.modelList}>
-              {byModel.map((item, i) => {
-                const pct = getPct(item.requests, totalModelRequests);
-                return (
-                  <div className={styles.modelItem} key={i}>
-                    <div className={styles.modelHeader}>
-                      <div className={styles.modelInfo}>
-                        <div className={styles.modelIcon}>
-                          <FontAwesomeIcon icon={faRobot} />
-                        </div>
-                        <div>
-                          <span className={styles.modelName}>{item.model}</span>
-                          <span className={styles.modelProvider}>
-                            {item.provider}
-                          </span>
-                        </div>
-                      </div>
-                      <span className={styles.modelCost}>
-                        {formatVND(item.estimatedCost)}
-                      </span>
-                    </div>
-                    <div className={styles.progressBar}>
-                      <div
-                        className={styles.progressFill}
-                        style={{ width: `${clampPct(pct)}%` }}
-                      />
-                    </div>
-                    <div className={styles.modelStats}>
-                      <span>{formatNumber(item.requests)} req</span>
-                      <span>{formatDecimal(pct, 1)}%</span>
-                      <span>{formatNumber(item.totalTokens)} tokens</span>
-                      <span className={styles.successText}>
-                        {formatDecimal(item.successRate, 1)}% success
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className={styles.empty}>Chưa có dữ liệu</div>
-          )}
-        </div>
+        {/* Cột trái: Chi phí theo chức năng (Component mới) */}
+        <CostBreakdownSection fromDate={from} toDate={to} />
 
-        {/* Request Types */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <div className={styles.cardTitle}>
-              <div className={styles.cardIconWrapper}>
-                <FontAwesomeIcon icon={faLayerGroup} />
-              </div>
-              <div>
-                <h3>Loại request</h3>
-                <p>Phân bổ theo loại</p>
-              </div>
-            </div>
-          </div>
-          {byRequestType.length > 0 ? (
-            <div className={styles.requestList}>
-              {byRequestType.map((item, i) => {
-                const pct = getPct(item.requests, totalRequestTypeRequests);
-                return (
-                  <div className={styles.requestItem} key={i}>
-                    <div className={styles.requestHeader}>
-                      <div className={styles.requestInfo}>
-                        <span className={styles.requestIndex}>#{i + 1}</span>
-                        <span className={styles.requestType}>
-                          {item.requestType}
-                        </span>
-                      </div>
-                      <span className={styles.requestCount}>
-                        {formatNumber(item.requests)}
-                      </span>
-                    </div>
-                    <div className={styles.progressBar}>
-                      <div
-                        className={styles.progressFill}
-                        style={{
-                          width: `${clampPct(pct)}%`,
-                          background:
-                            "linear-gradient(90deg, #8b5cf6, #6366f1)",
-                        }}
-                      />
-                    </div>
-                    <div className={styles.requestStats}>
-                      <span>{formatDecimal(pct, 1)}%</span>
-                      <span>{formatNumber(item.totalTokens)} tokens</span>
-                      <span>{formatVND(item.estimatedCost)}</span>
-                      <span className={styles.successText}>
-                        {formatDecimal(item.successRate, 1)}% success
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className={styles.empty}>Chưa có dữ liệu</div>
-          )}
-        </div>
-      </div>
-
-      {/* Two Columns: Cost & Performance */}
-      <div className={styles.twoCol}>
-        {/* Cost Breakdown */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <div className={styles.cardTitle}>
-              <div className={styles.cardIconWrapper}>
-                <FontAwesomeIcon icon={faCoins} />
-              </div>
-              <div>
-                <h3>Phân tích chi phí</h3>
-                <p>Input vs Output tokens</p>
-              </div>
-            </div>
-          </div>
-          <div className={styles.costGrid}>
-            <div className={styles.costCard}>
-              <span className={styles.costLabel}>Tổng chi phí</span>
-              <span className={styles.costMain}>
-                {formatVND(cost.totalCost)}
-              </span>
-              <span className={styles.costSub}>
-                {formatUSD(cost.totalCost)}
-              </span>
-            </div>
-            <div className={styles.costCard}>
-              <span className={styles.costLabel}>Trung bình / req</span>
-              <span className={styles.costMain}>
-                {formatUSD(cost.averageCostPerRequest)}
-              </span>
-            </div>
-          </div>
-          <div className={styles.costBreakdown}>
-            <div className={styles.costRow}>
-              <div className={styles.costRowLeft}>
-                <span>Input tokens</span>
-              </div>
-              <div className={styles.costRowRight}>
-                <span className={styles.costRowValue}>
-                  {formatVND(cost.inputCost)}
-                </span>
-                <span className={styles.costRowTokens}>
-                  {formatNumber(cost.totalInputTokens)} tokens
-                </span>
-              </div>
-            </div>
-            <div className={styles.progressBar}>
-              <div
-                className={styles.progressFill}
-                style={{
-                  width: `${clampPct(getPct(cost.inputCost, cost.totalCost))}%`,
-                  background: "#0ea792",
-                }}
-              />
-            </div>
-            <div className={styles.costRow}>
-              <div className={styles.costRowLeft}>
-                <span>Output tokens</span>
-              </div>
-              <div className={styles.costRowRight}>
-                <span className={styles.costRowValue}>
-                  {formatVND(cost.outputCost)}
-                </span>
-                <span className={styles.costRowTokens}>
-                  {formatNumber(cost.totalOutputTokens)} tokens
-                </span>
-              </div>
-            </div>
-            <div className={styles.progressBar}>
-              <div
-                className={styles.progressFill}
-                style={{
-                  width: `${clampPct(getPct(cost.outputCost, cost.totalCost))}%`,
-                  background: "#0ea792",
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Performance */}
+        {/* Cột phải: Hiệu năng */}
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <div className={styles.cardTitle}>
@@ -562,7 +291,7 @@ function StatsTab({ from, to }) {
                 <FontAwesomeIcon icon={faGaugeHigh} />
               </div>
               <div>
-                <h3>Hiệu năng</h3>
+                <h3>Hiệu năng hệ thống</h3>
                 <p>Tốc độ phản hồi & độ ổn định</p>
               </div>
             </div>
@@ -632,7 +361,7 @@ function StatsTab({ from, to }) {
         </div>
       </div>
 
-      {/* Top Students */}
+      {/* 5. Top Students */}
       <div className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardTitle}>

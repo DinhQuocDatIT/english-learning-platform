@@ -247,6 +247,27 @@ public class AIUsageStatisticsController {
                 )
         );
     }
+    // =========================================================
+    // COST BY FEATURE
+    // =========================================================
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/by-feature")
+    public ResponseEntity<ApiResponse<List<AIUsageFeatureCostResponse>>> getByFeature(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        List<AIUsageFeatureCostResponse> response =
+                statisticsService.getCostByFeature(from, to);
+
+        return ResponseEntity.status(HttpStatus.OK).body(
+                new ApiResponse<>(
+                        200,
+                        "Lấy thống kê chi phí AI theo chức năng thành công",
+                        response
+                )
+        );
+    }
 }
 
 

@@ -42,4 +42,5 @@ public interface AIUsageStatisticsService {
             LocalDate to,
             int limit
     );
+    List<AIUsageFeatureCostResponse> getCostByFeature(LocalDate from, LocalDate to);
 }

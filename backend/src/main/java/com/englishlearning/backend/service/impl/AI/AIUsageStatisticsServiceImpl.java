@@ -251,4 +251,40 @@ public class AIUsageStatisticsServiceImpl implements AIUsageStatisticsService {
     private BigDecimal safeBigDecimal(BigDecimal value) {
         return value != null ? value : BigDecimal.ZERO;
     }
+    @Override
+    public List<AIUsageFeatureCostResponse> getCostByFeature(LocalDate from, LocalDate to) {
+        log.info("Getting cost statistics by feature from {} to {}", from, to);
+
+        LocalDateTime start = from.atStartOfDay();
+        LocalDateTime end = to.plusDays(1).atStartOfDay().minusNanos(1);
+
+        // Lấy tổng chi phí để tính phần trăm
+        BigDecimal totalCost = safeBigDecimal(aiUsageRepository.sumEstimatedCost(start, end));
+
+        return aiUsageRepository.statisticsByFeature(start, end).stream()
+                .map(row -> {
+                    // row[0] = feature, row[1] = count, row[2] = totalTokens, row[3] = cost
+                    String feature = row[0] != null ? row[0].toString() : "UNKNOWN";
+                    Long count = ((Number) row[1]).longValue();
+                    Long tokens = ((Number) row[2]).longValue();
+                    BigDecimal cost = row[3] != null ? new BigDecimal(row[3].toString()) : BigDecimal.ZERO;
+
+                    double percentage = 0.0;
+                    if (totalCost.compareTo(BigDecimal.ZERO) > 0) {
+                        percentage = cost.divide(totalCost, 4, RoundingMode.HALF_UP)
+                                .multiply(BigDecimal.valueOf(100))
+                                .doubleValue();
+                        percentage = Math.round(percentage * 10.0) / 10.0; // Làm tròn 1 chữ số thập phân
+                    }
+
+                    return AIUsageFeatureCostResponse.builder()
+                            .feature(feature)
+                            .requestCount(count)
+                            .totalTokens(tokens)
+                            .estimatedCost(cost)
+                            .percentage(percentage)
+                            .build();
+                })
+                .toList();
+    }
 }

@@ -65,6 +65,11 @@ const aiUsageService = {
       params,
     });
   },
+  getCostByFeature(params) {
+    return axiosClient.get("/v1/admins/ai-usage/statistics/by-feature", {
+      params,
+    });
+  },
 };
 
 export default aiUsageService;
