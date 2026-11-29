@@ -13,6 +13,7 @@ import {
   faUser,
   faCalendarAlt,
   faBoxOpen,
+  faPrint, // ✅ Thêm icon Print
 } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate } from "react-router-dom";
 import paymentService from "../../../../services/paymentService";
@@ -173,17 +174,6 @@ function PaymentHistoryPage() {
         <FontAwesomeIcon icon={faArrowLeft} />
         <span>Quay lại quản lý gói</span>
       </button>
-
-      {/* Header */}
-      {/* <div className={styles.headerSection}>
-        <div>
-          <h1 className={styles.pageTitle}>Lịch sử thanh toán</h1>
-          <p className={styles.subtitle}>
-            Theo dõi các giao dịch mua gói thành viên và hoạt động thanh toán
-            trên toàn hệ thống.
-          </p>
-        </div>
-      </div> */}
 
       {/* Summary */}
       <div className={styles.statsGrid}>
@@ -595,6 +585,15 @@ function PaymentHistoryPage() {
             </div>
 
             <div className={styles.modalFooter}>
+              {/* ✅ Thêm nút In ở đây */}
+              <button
+                type="button"
+                className={styles.printBtn}
+                onClick={() => window.print()}
+              >
+                <FontAwesomeIcon icon={faPrint} /> In hóa đơn
+              </button>
+
               <button
                 type="button"
                 className={styles.modalCloseFooterBtn}

@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import LandingPage from "../layouts/LandingPage/LandingPage";
 import Login from "../pages/auth/Login/Login";
 import Register from "../pages/auth/Register/Register";
@@ -97,6 +97,24 @@ import AdminGrammarTopicHistory from "../pages/admin/Grammar/AdminGrammarTopicLa
 import AdminGrammarEditRequests from "../pages/admin/Grammar/AdminGrammarEditRequests/AdminGrammarEditRequests";
 import AdminGrammarQuizDetail from "../pages/admin/Grammar/AdminGrammarTopicLayout/AdminGrammarQuizDetail/AdminGrammarQuizDetail";
 
+// ✅ Cập nhật lại logic chuyển hướng theo yêu cầu
+const DashboardRedirect = () => {
+  const user = AuthStorage.getUser();
+  if (!user) return <Navigate to="/login" replace />;
+
+  const role = user.role || user.roleName;
+
+  if (role === ROLES.ADMIN) {
+    return <Navigate to="/dashboard/admin/index" replace />;
+  }
+  if (role === ROLES.TEACHER) {
+    return <Navigate to="/dashboard/teacher/students" replace />; // Teacher -> Quản lý học sinh
+  }
+
+  // Mặc định là Student -> Từ vựng
+  return <Navigate to="/dashboard/student/myvocabulary" replace />;
+};
+
 function AppRoutes() {
   const isAuthenticated = AuthStorage.isAuthenticated();
   return (
@@ -110,6 +128,9 @@ function AppRoutes() {
 
       <Route element={<PrivateRoute />}>
         <Route path="/dashboard" element={<MainLayout />}>
+          {/* ✅ Tự động chuyển hướng nếu vào đúng /dashboard */}
+          <Route index element={<DashboardRedirect />} />
+
           {/* ==================== STUDENT ==================== */}
           <Route
             path="student"
@@ -185,10 +206,7 @@ function AppRoutes() {
           >
             <Route path="profile" element={<TeacherProfile />} />
             <Route path="vocabulary" element={<VocabularyManagement />} />
-            <Route
-              path="vocabulary/:id"
-              element={<DictionaryDetail />}
-            />
+            <Route path="vocabulary/:id" element={<DictionaryDetail />} />
             <Route path="students" element={<StudentManagement />} />
             <Route path="create-student" element={<CreateStudent />} />
             <Route path="student-detail/:id" element={<StudentDetail />} />
@@ -263,10 +281,7 @@ function AppRoutes() {
             <Route path="index" element={<DashBoard />} />
 
             <Route path="vocabulary" element={<VocabularyManagement />} />
-            <Route
-              path="vocabulary/:id"
-              element={<DictionaryDetail />}
-            />
+            <Route path="vocabulary/:id" element={<DictionaryDetail />} />
             <Route path="teachers" element={<TeacherManagement />} />
             <Route path="create-teacher" element={<CreateTeacher />} />
             <Route path="teacher-detail/:id" element={<TeacherDetail />} />

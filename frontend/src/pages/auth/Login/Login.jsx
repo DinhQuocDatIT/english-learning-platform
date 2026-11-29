@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom"; // ✅ Thêm useNavigate
 import styles from "./Login.module.css";
 import { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -8,6 +8,7 @@ import { useLoading } from "../../../contexts/LoadingContext";
 import AuthStorage from "../../../services/AuthStorage";
 
 function Login() {
+  const navigate = useNavigate(); // ✅ Khai báo navigate
   const { showLoading, hideLoading } = useLoading();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -119,10 +120,13 @@ function Login() {
       });
       const user = res.data.data.user;
       const token = res.data.data.token;
+
       AuthStorage.setToken(token);
       AuthStorage.setUser(user);
       alert("Đăng nhập thành công");
-      window.location.href = "/dashboard";
+
+      // ✅ SỬA DÒNG NÀY: Dùng navigate thay vì window.location.href
+      navigate("/dashboard");
     } catch (error) {
       console.log(error.response?.data || error.message);
 

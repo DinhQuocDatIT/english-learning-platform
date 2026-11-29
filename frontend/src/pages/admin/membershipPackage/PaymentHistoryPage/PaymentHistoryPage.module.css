@@ -727,55 +727,6 @@
 }
 
 /* =========================================================
-   Transaction Overview (hero block)
-   ========================================================= */
-
-.transactionOverview {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-
-  padding: 20px;
-
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-
-  background: var(--color-tertiary);
-}
-
-.overviewAmount,
-.overviewStatus {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.overviewLabel {
-  color: var(--color-accent);
-
-  font-size: 11px;
-  line-height: 1.2;
-  font-weight: 750;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-}
-
-.overviewAmount strong {
-  color: var(--color-secondary);
-
-  font-size: 24px;
-  line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -0.4px;
-  word-break: break-word;
-}
-
-.overviewStatus .statusBadge {
-  align-self: flex-start;
-}
-
-/* =========================================================
    Detail Sections
    ========================================================= */
 
@@ -863,12 +814,49 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 12px; /* ✅ Thêm gap giữa 2 nút */
 
   padding: 16px 24px;
 
   border-top: 1px solid var(--color-border);
 
   background: #f8fafc;
+}
+
+/* ✅ CSS cho nút In */
+.printBtn {
+  min-width: 120px;
+  height: 38px;
+
+  padding: 0 16px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+
+  background: var(--color-surface);
+  color: var(--color-secondary);
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+
+  cursor: pointer;
+
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.printBtn:hover {
+  border-color: var(--color-primary);
+  background: var(--color-tertiary);
+  color: var(--color-accent);
 }
 
 .modalCloseFooterBtn {
@@ -998,10 +986,6 @@
     padding: 14px 18px;
   }
 
-  .transactionOverview {
-    padding: 16px;
-  }
-
   .overviewAmount strong {
     font-size: 20px;
   }
@@ -1028,9 +1012,83 @@
     grid-template-columns: 1fr;
     gap: 12px;
   }
+}
 
-  .transactionOverview {
-    grid-template-columns: 1fr;
-    gap: 14px;
+/* =========================================================
+   CSS KHI IN (PRINT) - In Hóa Đơn
+   ========================================================= */
+@media print {
+  /* Ẩn tất cả các phần tử trên trang */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Chỉ hiển thị Modal */
+  .modalOverlay,
+  .modalOverlay * {
+    visibility: visible;
+  }
+
+  /* Định dạng lại vị trí Modal khi in */
+  .modalOverlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: auto;
+    background: transparent !important;
+    padding: 0;
+    margin: 0;
+    display: block;
+  }
+
+  .modal {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    box-shadow: none;
+    border: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Ẩn các nút bấm và header */
+  .modalCloseBtn,
+  .modalFooter,
+  .modalOverlay > .modal > .modalHeader {
+    display: none !important;
+  }
+
+  /* Thêm tiêu đề hóa đơn */
+  .modalBody::before {
+    content: "HÓA ĐƠN GIAO DỊCH";
+    display: block;
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 24px;
+    color: #000;
+  }
+
+  .modalBody {
+    padding: 20px;
+    color: #000;
+  }
+
+  .detailSection {
+    page-break-inside: avoid;
+    margin-bottom: 20px;
+    border-color: #ccc;
+  }
+
+  .detailGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .detailValue,
+  .detailLabel {
+    color: #000 !important;
   }
 }
